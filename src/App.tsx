@@ -10,7 +10,7 @@ type Criatura = {
   id: string;
   nome: string;
   emoji: string;
-  elemento: "fogo" | "agua" | "planta" | "raio" | "sombra" | "luz";
+  elemento: "fogo" | "agua" | "planta" | "raio" | "sombra" | "luz" | "gelo" | "terra";
   raridade: Raridade;
   cor: string;
   peso: number; // chance de aparecer
@@ -43,6 +43,21 @@ const CRIATURAS: Criatura[] = [
   { id: "borboelina", nome: "Borboelina", emoji: "🦋", elemento: "planta", raridade: "raro", cor: "from-sky-300 to-fuchsia-400", peso: 5, captura: 0.45, poder: 8 },
   { id: "rexinho", nome: "Rexinho", emoji: "🦖", elemento: "fogo", raridade: "epico", cor: "from-lime-500 to-emerald-800", peso: 1.8, captura: 0.22, poder: 20 },
   { id: "unicornia", nome: "Unicornia", emoji: "🦄", elemento: "luz", raridade: "lendario", cor: "from-pink-300 via-fuchsia-400 to-sky-300", peso: 0.5, captura: 0.08, poder: 40 },
+  { id: "abelinha", nome: "Abelinha", emoji: "🐝", elemento: "planta", raridade: "comum", cor: "from-yellow-300 to-amber-500", peso: 18, captura: 0.78, poder: 3 },
+  { id: "gelinho", nome: "Gelinho", emoji: "🐧", elemento: "gelo", raridade: "comum", cor: "from-sky-200 to-blue-500", peso: 18, captura: 0.75, poder: 4 },
+  { id: "espinhudo", nome: "Espinhudo", emoji: "🦔", elemento: "terra", raridade: "comum", cor: "from-amber-500 to-stone-700", peso: 16, captura: 0.75, poder: 4 },
+  { id: "lentilha", nome: "Lentilha", emoji: "🐌", elemento: "terra", raridade: "comum", cor: "from-lime-300 to-amber-700", peso: 16, captura: 0.8, poder: 2 },
+  { id: "morcegato", nome: "Morcegato", emoji: "🦇", elemento: "sombra", raridade: "comum", cor: "from-slate-600 to-purple-900", peso: 14, captura: 0.7, poder: 4 },
+  { id: "infladinho", nome: "Infladinho", emoji: "🐡", elemento: "agua", raridade: "comum", cor: "from-orange-300 to-yellow-500", peso: 14, captura: 0.72, poder: 3 },
+  { id: "nuvelino", nome: "Nuvelino", emoji: "🐑", elemento: "luz", raridade: "comum", cor: "from-white to-sky-200", peso: 14, captura: 0.7, poder: 4 },
+  { id: "lupolunar", nome: "Lupolunar", emoji: "🐺", elemento: "sombra", raridade: "raro", cor: "from-indigo-500 to-slate-900", peso: 3.5, captura: 0.4, poder: 10 },
+  { id: "tubarito", nome: "Tubarito", emoji: "🦈", elemento: "agua", raridade: "raro", cor: "from-slate-400 to-blue-800", peso: 3.5, captura: 0.4, poder: 11 },
+  { id: "ursopolar", nome: "Ursopolar", emoji: "🐻‍❄️", elemento: "gelo", raridade: "raro", cor: "from-cyan-200 to-indigo-500", peso: 3.5, captura: 0.42, poder: 10 },
+  { id: "pennaco", nome: "Pennaço", emoji: "🦅", elemento: "raio", raridade: "raro", cor: "from-amber-400 to-yellow-700", peso: 3, captura: 0.38, poder: 11 },
+  { id: "peconhito", nome: "Peçonhito", emoji: "🦂", elemento: "sombra", raridade: "epico", cor: "from-orange-700 to-slate-900", peso: 1.2, captura: 0.2, poder: 21 },
+  { id: "mamutel", nome: "Mamutel", emoji: "🦣", elemento: "terra", raridade: "epico", cor: "from-stone-400 to-amber-800", peso: 1.2, captura: 0.2, poder: 22 },
+  { id: "glacius", nome: "Glacius", emoji: "🧊", elemento: "gelo", raridade: "epico", cor: "from-cyan-300 to-blue-700", peso: 1.2, captura: 0.2, poder: 21 },
+  { id: "irisfina", nome: "Irisfina", emoji: "🌈", elemento: "luz", raridade: "lendario", cor: "from-rose-300 via-yellow-300 to-emerald-300", peso: 0.4, captura: 0.07, poder: 35 },
 ];
 
 type Predio = {
