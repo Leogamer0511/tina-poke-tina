@@ -310,6 +310,26 @@ export default function Poketina() {
 
   const fugir = () => { setEncontro(null); setVilao(null); mostrarMsg("Você fugiu da batalha. 🏃"); };
 
+  const acaoPrincipalRef = useRef<() => void>(() => {});
+  acaoPrincipalRef.current = () => {
+    if (animOrbe) return;
+    if (encontro) lancarOrbe();
+    else if (vilao) batalhar();
+    else explorar();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.tagName === "BUTTON")) return;
+      e.preventDefault();
+      acaoPrincipalRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const construir = (p: Predio) => {
     const atual = estado.construidos[p.id] ?? 0;
     if (atual >= p.max) { mostrarMsg(`${p.nome} já está no nível máximo!`); return; }
@@ -326,8 +346,8 @@ export default function Poketina() {
   ];
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#1e1b4b,#020617_70%)] pb-24 text-white">
-      <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#1e1b4b,#020617_70%)] pb-24 text-white lg:pb-8">
+      <div className="mx-auto flex max-w-md flex-col gap-4 p-4 lg:max-w-6xl">
 
         {/* Cabeçalho */}
         <header className="flex items-center justify-between">
@@ -379,9 +399,10 @@ export default function Poketina() {
           )}
         </AnimatePresence>
 
-        {/* ================= ABA MUNDO ================= */}
-        {aba === "mundo" && (
-          <div className="flex flex-col gap-4">
+        {/* ================= PAINÉIS ================= */}
+        <div className="lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
+          {/* ================= PAINEL MUNDO ================= */}
+          <div className={`flex flex-col gap-4 ${aba === "mundo" ? "" : "hidden lg:flex"}`}>
             <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-emerald-900/60 to-slate-950/80 p-6 text-center">
               <div className="absolute -left-6 top-6 h-20 w-20 rounded-full bg-emerald-500/20 blur-2xl" />
               <div className="absolute -right-6 bottom-6 h-24 w-24 rounded-full bg-fuchsia-500/20 blur-2xl" />
@@ -498,13 +519,12 @@ export default function Poketina() {
               {vilao
                 ? "⚠️ Um vilão está atacando! Batalhe ou fuja!"
                 : `😈 Vilões atacam a cada 10 explorações · Próximo ataque em ${proximoAtaque}`}
+              <span className="hidden lg:block">💻 Dica: pressione ESPAÇO para explorar, lançar orbes e batalhar</span>
             </p>
           </div>
-        )}
 
-        {/* ================= ABA COLEÇÃO ================= */}
-        {aba === "colecao" && (
-          <div className="grid grid-cols-2 gap-3">
+          {/* ================= PAINEL COLEÇÃO ================= */}
+          <div className={`grid grid-cols-2 gap-3 ${aba === "colecao" ? "" : "hidden lg:grid"}`}>
             {CRIATURAS.map((c) =>
               estado.colecao[c.id] ? (
                 <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
@@ -513,11 +533,9 @@ export default function Poketina() {
               ),
             )}
           </div>
-        )}
 
-        {/* ================= ABA BASE ================= */}
-        {aba === "base" && (
-          <div className="flex flex-col gap-3">
+          {/* ================= PAINEL BASE ================= */}
+          <div className={`flex flex-col gap-3 ${aba === "base" ? "" : "hidden lg:flex"}`}>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
               <div className="text-3xl">🏰</div>
               <div className="mt-1 text-sm font-bold">Sua base · Poder {poderBase}</div>
@@ -547,11 +565,11 @@ export default function Poketina() {
               );
             })}
           </div>
-        )}
+        </div>
       </div>
 
       {/* ================= NAVEGAÇÃO ================= */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-slate-950/90 backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-slate-950/90 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-md grid-cols-3">
           {([
             { id: "mundo", rotulo: "Mundo", icone: "🧭" },
