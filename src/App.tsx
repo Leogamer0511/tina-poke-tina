@@ -1,0 +1,454 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+
+/* ============================== DADOS ============================== */
+
+type Raridade = "comum" | "raro" | "epico" | "lendario";
+
+type Criatura = {
+  id: string;
+  nome: string;
+  emoji: string;
+  elemento: "fogo" | "agua" | "planta" | "raio" | "sombra";
+  raridade: Raridade;
+  cor: string;
+  peso: number; // chance de aparecer
+  captura: number; // chance base de captura
+  poder: number;
+};
+
+const RARIDADE_META: Record<Raridade, { label: string; cor: string; anel: string; brilho: string }> = {
+  comum: { label: "Comum", cor: "text-slate-200", anel: "ring-slate-400/60", brilho: "from-slate-500/30" },
+  raro: { label: "Raro", cor: "text-sky-300", anel: "ring-sky-400/70", brilho: "from-sky-500/30" },
+  epico: { label: "Épico", cor: "text-fuchsia-300", anel: "ring-fuchsia-400/70", brilho: "from-fuchsia-500/30" },
+  lendario: { label: "Lendário", cor: "text-amber-300", anel: "ring-amber-400/80", brilho: "from-amber-500/40" },
+};
+
+const CRIATURAS: Criatura[] = [
+  { id: "flamiguito", nome: "Flamiguito", emoji: "🦎", elemento: "fogo", raridade: "comum", cor: "from-orange-500 to-red-600", peso: 22, captura: 0.8, poder: 3 },
+  { id: "bolhinho", nome: "Bolhinho", emoji: "🐠", elemento: "agua", raridade: "comum", cor: "from-cyan-500 to-blue-600", peso: 22, captura: 0.8, poder: 3 },
+  { id: "folhito", nome: "Folhito", emoji: "🌱", elemento: "planta", raridade: "comum", cor: "from-lime-500 to-green-600", peso: 22, captura: 0.8, poder: 3 },
+  { id: "spark", nome: "Sparkinho", emoji: "⚡", elemento: "raio", raridade: "comum", cor: "from-yellow-400 to-amber-500", peso: 18, captura: 0.7, poder: 4 },
+  { id: "cascotelo", nome: "Cascotelo", emoji: "🐢", elemento: "agua", raridade: "raro", cor: "from-teal-500 to-cyan-700", peso: 8, captura: 0.5, poder: 7 },
+  { id: "vulpetra", nome: "Vulpetra", emoji: "🦊", elemento: "fogo", raridade: "raro", cor: "from-rose-500 to-orange-600", peso: 6, captura: 0.45, poder: 9 },
+  { id: "florbela", nome: "Florbela", emoji: "🌸", elemento: "planta", raridade: "raro", cor: "from-pink-400 to-emerald-600", peso: 6, captura: 0.45, poder: 8 },
+  { id: "umbragato", nome: "Umbragato", emoji: "🐈‍⬛", elemento: "sombra", raridade: "epico", cor: "from-violet-600 to-slate-900", peso: 3, captura: 0.3, poder: 15 },
+  { id: "dragodourado", nome: "Dragodourado", emoji: "🐲", elemento: "raio", raridade: "epico", cor: "from-amber-400 to-yellow-600", peso: 2, captura: 0.25, poder: 18 },
+  { id: "fenixreal", nome: "Fênix Real", emoji: "🔥", elemento: "fogo", raridade: "lendario", cor: "from-orange-300 via-red-500 to-amber-300", peso: 0.8, captura: 0.12, poder: 30 },
+  { id: "leviata", nome: "Leviatãzinho", emoji: "🐙", elemento: "agua", raridade: "lendario", cor: "from-indigo-400 via-blue-600 to-cyan-300", peso: 0.6, captura: 0.1, poder: 32 },
+];
+
+type Predio = {
+  id: string;
+  nome: string;
+  emoji: string;
+  custo: number;
+  desc: string;
+  max: number;
+};
+
+const PREDIOS: Predio[] = [
+  { id: "abrigo", nome: "Abrigo", emoji: "⛺", custo: 25, desc: "+1 orbe de captura a cada exploração", max: 3 },
+  { id: "fonte", nome: "Fonte de Cristais", emoji: "💎", custo: 40, desc: "+1 cristal por segundo", max: 5 },
+  { id: "arena", nome: "Arena", emoji: "🏟️", custo: 60, desc: "+8% de chance de captura", max: 3 },
+  { id: "torre", nome: "Torre de Vigia", emoji: "🗼", custo: 90, desc: "+15% de chance de raros", max: 2 },
+  { id: "santuario", nome: "Santuário", emoji: "⛩️", custo: 150, desc: "Dobra o poder da sua base", max: 1 },
+];
+
+type Estado = {
+  cristais: number;
+  orbes: number;
+  colecao: Record<string, number>;
+  construidos: Record<string, number>;
+  exploracoes: number;
+};
+
+const ESTADO_INICIAL: Estado = {
+  cristais: 15,
+  orbes: 5,
+  colecao: {},
+  construidos: {},
+  exploracoes: 0,
+};
+
+/* ============================== HELPERS ============================== */
+
+function carregar(): Estado {
+  try {
+    const raw = localStorage.getItem("poketina-v1");
+    if (raw) return { ...ESTADO_INICIAL, ...JSON.parse(raw) };
+  } catch {}
+  return ESTADO_INICIAL;
+}
+
+function sortear(bonusRaro: number): Criatura {
+  const pesos = CRIATURAS.map((c) =>
+    c.raridade === "comum" ? c.peso : c.peso * (1 + bonusRaro),
+  );
+  const total = pesos.reduce((s, p) => s + p, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < CRIATURAS.length; i++) {
+    r -= pesos[i];
+    if (r <= 0) return CRIATURAS[i];
+  }
+  return CRIATURAS[0];
+}
+
+/* ============================== COMPONENTES ============================== */
+
+function CartaoCriatura({ c, count }: { c: Criatura; count?: number }) {
+  const meta = RARIDADE_META[c.raridade];
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${c.cor} p-3 ring-2 ${meta.anel} shadow-lg`}
+    >
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${meta.brilho} to-transparent`} />
+      <div className="relative flex flex-col items-center gap-1">
+        <motion.span
+          animate={{ y: [0, -4, 0] }}
+          transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
+          className="text-4xl drop-shadow-md"
+        >
+          {c.emoji}
+        </motion.span>
+        <span className="text-sm font-bold text-white drop-shadow">{c.nome}</span>
+        <span className={`text-[10px] font-semibold uppercase tracking-wide ${meta.cor}`}>{meta.label}</span>
+        <span className="text-[10px] text-white/85">⚡ Poder {c.poder}</span>
+        {count != null && count > 1 && (
+          <span className="absolute right-1 top-1 rounded-full bg-black/40 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            x{count}
+          </span>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+function CartaoFantasma() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-white/15 p-3 text-white/25">
+      <span className="text-3xl">❓</span>
+      <span className="text-xs font-semibold">???</span>
+    </div>
+  );
+}
+
+/* ============================== APP ============================== */
+
+export default function Poketina() {
+  const [estado, setEstado] = useState<Estado>(carregar);
+  const [aba, setAba] = useState<"mundo" | "colecao" | "base">("mundo");
+  const [encontro, setEncontro] = useState<Criatura | null>(null);
+  const [animOrbe, setAnimOrbe] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [capturado, setCapturado] = useState<Criatura | null>(null);
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const orbeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem("poketina-v1", JSON.stringify(estado)); } catch {}
+  }, [estado]);
+
+  useEffect(() => {
+    return () => {
+      if (msgTimer.current) clearTimeout(msgTimer.current);
+      if (orbeTimer.current) clearTimeout(orbeTimer.current);
+    };
+  }, []);
+
+  // Fonte de cristais
+  useEffect(() => {
+    const t = setInterval(() => {
+      setEstado((e) => ({ ...e, cristais: e.cristais + (e.construidos["fonte"] ?? 0) }));
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const mostrarMsg = useCallback((texto: string) => {
+    setMsg(texto);
+    if (msgTimer.current) clearTimeout(msgTimer.current);
+    msgTimer.current = setTimeout(() => setMsg(null), 2500);
+  }, []);
+
+  const bonusCaptura = (estado.construidos["arena"] ?? 0) * 0.08;
+  const bonusRaro = (estado.construidos["torre"] ?? 0) * 0.15;
+  const orbesPorAbrigo = estado.construidos["abrigo"] ?? 0;
+  const poderBase = useMemo(() => {
+    const base = Object.entries(estado.colecao).reduce((s, [id, n]) => {
+      const c = CRIATURAS.find((x) => x.id === id);
+      return s + (c ? c.poder * n : 0);
+    }, 0);
+    return (estado.construidos["santuario"] ?? 0) > 0 ? base * 2 : base;
+  }, [estado.colecao, estado.construidos]);
+  const descobertas = CRIATURAS.filter((c) => estado.colecao[c.id]).length;
+
+  const explorar = () => {
+    if (encontro) return;
+    if (estado.orbes < 1) { mostrarMsg("Sem orbes! Construa Abrigos para ganhar mais. ⛺"); return; }
+    setEstado((e) => ({ ...e, orbes: e.orbes - 1 + (e.construidos["abrigo"] ?? 0), exploracoes: e.exploracoes + 1 }));
+    setEncontro(sortear(bonusRaro));
+    setAnimOrbe(false);
+  };
+
+  const lancarOrbe = () => {
+    if (!encontro || animOrbe) return;
+    let chance = encontro.captura + bonusCaptura;
+    if (encontro.raridade !== "comum") chance = Math.min(0.9, chance + bonusRaro * (encontro.raridade === "lendario" ? 0.5 : 1));
+    chance = Math.min(0.95, chance);
+    setAnimOrbe(true);
+    orbeTimer.current = setTimeout(() => {
+      if (Math.random() < chance) {
+        setEstado((e) => ({ ...e, colecao: { ...e.colecao, [encontro.id]: (e.colecao[encontro.id] ?? 0) + 1 } }));
+        setCapturado(encontro);
+        setEncontro(null);
+      } else {
+        mostrarMsg(`Ah! ${encontro.nome} escapou do orbe! 😤`);
+        setEncontro(null);
+      }
+      setAnimOrbe(false);
+    }, 1400);
+  };
+
+  const fugir = () => { setEncontro(null); mostrarMsg("Você fugiu da batalha. 🏃"); };
+
+  const construir = (p: Predio) => {
+    const atual = estado.construidos[p.id] ?? 0;
+    if (atual >= p.max) { mostrarMsg(`${p.nome} já está no nível máximo!`); return; }
+    if (estado.cristais < p.custo) { mostrarMsg("Cristais insuficientes! 💎"); return; }
+    setEstado((e) => ({ ...e, cristais: e.cristais - p.custo, construidos: { ...e.construidos, [p.id]: atual + 1 } }));
+    mostrarMsg(`${p.emoji} ${p.nome} construído!`);
+  };
+
+  const trofeus = [
+    { rotulo: "🏆 Descobertas", valor: `${descobertas}/${CRIATURAS.length}` },
+    { rotulo: "⚡ Poder da Base", valor: String(poderBase) },
+    { rotulo: "🧭 Explorações", valor: String(estado.exploracoes) },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#1e1b4b,#020617_70%)] pb-24 text-white">
+      <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
+
+        {/* Cabeçalho */}
+        <header className="flex items-center justify-between">
+          <h1 className="bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
+            🐾 Pokétina
+          </h1>
+        </header>
+
+        {/* Recursos */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 backdrop-blur">
+            <span className="text-lg">💎</span>
+            <span className="text-lg font-bold">{estado.cristais}</span>
+          </div>
+          <div className="flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 backdrop-blur">
+            <span className="text-lg">🔮</span>
+            <span className="text-lg font-bold">{estado.orbes} orbes</span>
+          </div>
+        </div>
+
+        {/* Troféus */}
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {trofeus.map((t) => (
+            <div key={t.rotulo} className="rounded-xl bg-white/5 px-2 py-2">
+              <div className="text-sm font-bold">{t.valor}</div>
+              <div className="text-[9px] uppercase tracking-wide text-white/50">{t.rotulo}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Mensagem */}
+        <AnimatePresence>
+          {msg && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="rounded-xl bg-amber-400/20 px-4 py-2 text-center text-sm font-semibold text-amber-200"
+            >
+              {msg}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ================= ABA MUNDO ================= */}
+        {aba === "mundo" && (
+          <div className="flex flex-col gap-4">
+            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-emerald-900/60 to-slate-950/80 p-6 text-center">
+              <div className="absolute -left-6 top-6 h-20 w-20 rounded-full bg-emerald-500/20 blur-2xl" />
+              <div className="absolute -right-6 bottom-6 h-24 w-24 rounded-full bg-fuchsia-500/20 blur-2xl" />
+              {!encontro ? (
+                <div className="relative flex flex-col items-center gap-3">
+                  <motion.span animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="text-5xl">🌿</motion.span>
+                  <p className="text-sm text-white/70">A floresta está cheia de criaturinhas escondidas...</p>
+                </div>
+              ) : (
+                <div className="relative flex flex-col items-center gap-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-white/60">
+                    Um {RARIDADE_META[encontro.raridade].label.toLowerCase()} apareceu!
+                  </p>
+                  <CartaoCriatura c={encontro} />
+                  <div className="relative h-8 w-full">
+                    <AnimatePresence>
+                      {animOrbe && (
+                        <motion.div
+                          initial={{ x: -140, scale: 0.6, rotate: 0 }}
+                          animate={{ x: 0, scale: 1.2, rotate: 720 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 1.1, ease: "easeInOut" }}
+                          className="absolute left-1/2 -ml-4 text-3xl"
+                        >
+                          🔮
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="flex w-full gap-2">
+                    <button
+                      onClick={lancarOrbe}
+                      disabled={animOrbe}
+                      className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-sm font-extrabold text-slate-950 shadow-lg active:scale-95 disabled:opacity-50"
+                    >
+                      🔮 Lançar orbe
+                    </button>
+                    <button
+                      onClick={fugir}
+                      disabled={animOrbe}
+                      className="rounded-xl bg-white/10 px-4 py-3 text-sm font-bold active:scale-95 disabled:opacity-50"
+                    >
+                      Fugir
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={explorar}
+              disabled={!!encontro}
+              className="rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 py-4 text-lg font-extrabold text-slate-950 shadow-xl shadow-emerald-500/25 active:scale-95 disabled:opacity-40"
+            >
+              🧭 Explorar (1 🔮)
+            </button>
+            <p className="text-center text-xs text-white/40">
+              Abrigos: +{orbesPorAbrigo} orbe por exploração · Arena: +{Math.round(bonusCaptura * 100)}% captura · Torre: +{Math.round(bonusRaro * 100)}% raros
+            </p>
+          </div>
+        )}
+
+        {/* ================= ABA COLEÇÃO ================= */}
+        {aba === "colecao" && (
+          <div className="grid grid-cols-2 gap-3">
+            {CRIATURAS.map((c) =>
+              estado.colecao[c.id] ? (
+                <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
+              ) : (
+                <CartaoFantasma key={c.id} />
+              ),
+            )}
+          </div>
+        )}
+
+        {/* ================= ABA BASE ================= */}
+        {aba === "base" && (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+              <div className="text-3xl">🏰</div>
+              <div className="mt-1 text-sm font-bold">Sua base · Poder {poderBase}</div>
+              <div className="text-xs text-white/50">{descobertas} guardiões recrutados</div>
+            </div>
+            {PREDIOS.map((p) => {
+              const nivel = estado.construidos[p.id] ?? 0;
+              const maxado = nivel >= p.max;
+              return (
+                <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                  <span className="text-3xl">{p.emoji}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold">{p.nome}</span>
+                      <span className="rounded-full bg-white/10 px-2 text-[10px] font-bold">Nv {nivel}/{p.max}</span>
+                    </div>
+                    <div className="text-[11px] text-white/55">{p.desc}</div>
+                  </div>
+                  <button
+                    onClick={() => construir(p)}
+                    disabled={maxado}
+                    className="shrink-0 rounded-xl bg-gradient-to-r from-fuchsia-500 to-violet-500 px-3 py-2 text-xs font-extrabold text-white shadow active:scale-95 disabled:from-slate-600 disabled:to-slate-600 disabled:opacity-60"
+                  >
+                    {maxado ? "MÁX" : `💎 ${p.custo}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ================= NAVEGAÇÃO ================= */}
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-slate-950/90 backdrop-blur">
+        <div className="mx-auto grid max-w-md grid-cols-3">
+          {([
+            { id: "mundo", rotulo: "Mundo", icone: "🧭" },
+            { id: "colecao", rotulo: "Coleção", icone: "📖" },
+            { id: "base", rotulo: "Base", icone: "🏰" },
+          ] as const).map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setAba(t.id)}
+              className={`flex flex-col items-center gap-0.5 py-3 text-xs font-bold transition ${
+                aba === t.id ? "text-amber-300" : "text-white/40"
+              }`}
+            >
+              <span className="text-xl">{t.icone}</span>
+              {t.rotulo}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* ================= MODAL CAPTURADO ================= */}
+      <AnimatePresence>
+        {capturado && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"
+            onClick={() => setCapturado(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.5, rotate: -8 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 220, damping: 14 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 p-6 text-center ring-2 ring-amber-400/60"
+            >
+              <motion.div
+                animate={{ scale: [1, 1.15, 1] }}
+                transition={{ repeat: Infinity, duration: 1.4 }}
+                className="text-6xl"
+              >
+                {capturado.emoji}
+              </motion.div>
+              <div className="mt-2 text-2xl font-extrabold text-amber-300">Capturado! 🎉</div>
+              <div className="mt-1 text-lg font-bold">{capturado.nome}</div>
+              <div className={`text-xs font-semibold uppercase tracking-wide ${RARIDADE_META[capturado.raridade].cor}`}>
+                {RARIDADE_META[capturado.raridade].label} · ⚡ Poder {capturado.poder}
+              </div>
+              <button
+                onClick={() => setCapturado(null)}
+                className="mt-5 w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-sm font-extrabold text-slate-950 active:scale-95"
+              >
+                Bora!
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
