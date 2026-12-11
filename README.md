@@ -12,6 +12,7 @@ lance orbes, complete a coleção e construa a sua base!
   - ⛺ Abrigo: +1 orbe por exploração
   - 💎 Fonte de Cristais: +1 cristal por segundo
   - 🏟️ Arena: +8% de chance de captura
+  - 🛡️ Escudo da Base: cada escudo bloqueia metade do roubo de cristais
   - 🗼 Torre de Vigia: +15% de chance de criaturas raras
   - ⛩️ Santuário: dobra o poder da base
 
@@ -28,7 +29,10 @@ forte (poder da base) consegue vencê-los:
 | 🧙‍♀️ Bruxa do Cipoal | 35 | 80 💎 |
 | 😈 Rei das Sombras | 70 | 150 💎 |
 
-Se você perder a batalha, o vilão rouba 25% dos seus cristais!
+Se você perder a batalha, o vilão rouba 25% dos seus cristais — e, se você
+já tiver guardiões, ainda **sequestra uma criatura** da sua coleção! Na
+próxima invasão ele volta para a revanche: vença para resgatar seu guardião
+(a criatura aparece marcada como "😈 Sequestrado!" na aba Coleção).
 O Rei das Sombras volta a atacar mesmo depois de derrotado...
 
 ## Como rodar
