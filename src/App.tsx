@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { criarMusica } from "./musica";
 
 /* ============================== DADOS ============================== */
 
@@ -166,6 +167,8 @@ export default function Poketina() {
   const [msg, setMsg] = useState<string | null>(null);
   const [capturado, setCapturado] = useState<Criatura | null>(null);
   const [vilao, setVilao] = useState<Vilao | null>(null);
+  const [musicaLigada, setMusicaLigada] = useState(false);
+  const musicaRef = useRef<ReturnType<typeof criarMusica> | null>(null);
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const orbeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -177,6 +180,7 @@ export default function Poketina() {
     return () => {
       if (msgTimer.current) clearTimeout(msgTimer.current);
       if (orbeTimer.current) clearTimeout(orbeTimer.current);
+      musicaRef.current?.parar();
     };
   }, []);
 
@@ -187,6 +191,11 @@ export default function Poketina() {
     }, 1000);
     return () => clearInterval(t);
   }, []);
+
+  const alternarMusica = () => {
+    if (!musicaRef.current) musicaRef.current = criarMusica();
+    setMusicaLigada(musicaRef.current.alternar());
+  };
 
   const mostrarMsg = useCallback((texto: string) => {
     setMsg(texto);
@@ -325,6 +334,13 @@ export default function Poketina() {
           <h1 className="bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
             🐾 Pokétina
           </h1>
+          <button
+            onClick={alternarMusica}
+            aria-label={musicaLigada ? "Desligar música" : "Ligar música"}
+            className="rounded-xl bg-white/10 px-3 py-2 text-lg active:scale-95"
+          >
+            {musicaLigada ? "🔊" : "🔇"}
+          </button>
         </header>
 
         {/* Recursos */}
