@@ -60,6 +60,45 @@ const CRIATURAS: Criatura[] = [
   { id: "irisfina", nome: "Irisfina", emoji: "🌈", elemento: "luz", raridade: "lendario", cor: "from-rose-300 via-yellow-300 to-emerald-300", peso: 0.4, captura: 0.07, poder: 35 },
 ];
 
+type Forma = { nome: string; emoji: string };
+
+const EVOLUCOES: Record<string, Forma[]> = {
+  flamiguito: [{ nome: "Flamigato", emoji: "🐆" }, { nome: "Flamitano", emoji: "🐉" }],
+  bolhinho: [{ nome: "Bolhalhão", emoji: "🐟" }, { nome: "Tsunamik", emoji: "🐳" }],
+  folhito: [{ nome: "Folhão", emoji: "🌿" }, { nome: "Selvatik", emoji: "🌳" }],
+  spark: [{ nome: "Sparkão", emoji: "🌩️" }, { nome: "Trovzik", emoji: "💥" }],
+  esquilinho: [{ nome: "Esquilastro", emoji: "🐿️" }, { nome: "Esquilorde", emoji: "🐿️" }],
+  cogumelin: [{ nome: "Cogumbão", emoji: "🍄" }, { nome: "Cogumaxo", emoji: "🍄" }],
+  abelinha: [{ nome: "Abelhana", emoji: "🐝" }, { nome: "Rainha Bel", emoji: "🐝" }],
+  gelinho: [{ nome: "Gelão", emoji: "🐧" }, { nome: "Pinguimperador", emoji: "🐧" }],
+  espinhudo: [{ nome: "Porcospino", emoji: "🦔" }, { nome: "Espinhark", emoji: "🦔" }],
+  lentilha: [{ nome: "Lenturbo", emoji: "🐌" }, { nome: "Lentorbol", emoji: "🐌" }],
+  morcegato: [{ nome: "Morcegão", emoji: "🦇" }, { nome: "Morcegosso", emoji: "🦇" }],
+  infladinho: [{ nome: "Infladão", emoji: "🐡" }, { nome: "Esferón", emoji: "🐡" }],
+  nuvelino: [{ nome: "Nuvelão", emoji: "☁️" }, { nome: "Stratoluz", emoji: "☁️" }],
+  cascotelo: [{ nome: "Cascotelão", emoji: "🐢" }, { nome: "Tartarugo", emoji: "🐢" }],
+  vulpetra: [{ nome: "Vulpetron", emoji: "🦊" }, { nome: "Vulpestral", emoji: "🦊" }],
+  florbela: [{ nome: "Florbelezza", emoji: "🌺" }, { nome: "Florbelastra", emoji: "🌼" }],
+  corujato: [{ nome: "Corujaço", emoji: "🦉" }, { nome: "Corujion", emoji: "🦉" }],
+  borboelina: [{ nome: "Borboelona", emoji: "🦋" }, { nome: "Borboefina", emoji: "🦋" }],
+  tubarito: [{ nome: "Tubarilho", emoji: "🦈" }, { nome: "Tubarreal", emoji: "🦈" }],
+  lupolunar: [{ nome: "Lupolua", emoji: "🐺" }, { nome: "Luplunário", emoji: "🐺" }],
+  ursopolar: [{ nome: "Ursopolaro", emoji: "🐻‍❄️" }, { nome: "Ursogelo", emoji: "🐻‍❄️" }],
+  pennaco: [{ nome: "Pennaré", emoji: "🦅" }, { nome: "Pennaxil", emoji: "🦅" }],
+  umbragato: [{ nome: "Umbragatão", emoji: "🐈‍⬛" }, { nome: "Umbralex", emoji: "🐈‍⬛" }],
+  peconhito: [{ nome: "Peçonhoto", emoji: "🦂" }, { nome: "Peçonhantor", emoji: "🦂" }],
+  rexinho: [{ nome: "Rexão", emoji: "🦖" }, { nome: "Rexotirano", emoji: "🦖" }],
+  mamutel: [{ nome: "Mamutão", emoji: "🦣" }, { nome: "Mamutitan", emoji: "🦣" }],
+  glacius: [{ nome: "Glaciar", emoji: "🧊" }, { nome: "Glacimax", emoji: "🧊" }],
+  dragodourado: [{ nome: "Dragoriano", emoji: "🐲" }, { nome: "Dragotron", emoji: "🐲" }],
+  fenixreal: [{ nome: "Fênix Solar", emoji: "🔥" }, { nome: "Fênix Eterna", emoji: "🕊️" }],
+  leviata: [{ nome: "Leviatão", emoji: "🐙" }, { nome: "Leviatã Absoluto", emoji: "🐙" }],
+  unicornia: [{ nome: "Alicornia", emoji: "🦄" }, { nome: "Unicornia Celeste", emoji: "🦄" }],
+  irisfina: [{ nome: "Irisfina Dourada", emoji: "🌈" }, { nome: "Irisfina Eterna", emoji: "🌈" }],
+};
+
+const PODER_POR_ESTAGIO = [1, 2.5, 6];
+
 type Predio = {
   id: string;
   nome: string;
@@ -101,6 +140,7 @@ type Estado = {
   exploracoes: number;
   viloisDerrotados: number;
   sequestrada: string | null;
+  estagios: Record<string, number>;
 };
 
 const ESTADO_INICIAL: Estado = {
@@ -111,6 +151,7 @@ const ESTADO_INICIAL: Estado = {
   exploracoes: 0,
   viloisDerrotados: 0,
   sequestrada: null,
+  estagios: {},
 };
 
 /* ============================== HELPERS ============================== */
@@ -121,6 +162,16 @@ function carregar(): Estado {
     if (raw) return { ...ESTADO_INICIAL, ...JSON.parse(raw) };
   } catch {}
   return ESTADO_INICIAL;
+}
+
+function formaDe(c: Criatura, estagio: number) {
+  const formas = EVOLUCOES[c.id];
+  const forma = estagio > 0 && formas ? formas[estagio - 1] : null;
+  return {
+    nome: forma?.nome ?? c.nome,
+    emoji: forma?.emoji ?? c.emoji,
+    poder: Math.round(c.poder * (PODER_POR_ESTAGIO[estagio] ?? 1)),
+  };
 }
 
 function sortear(bonusRaro: number): Criatura {
@@ -138,8 +189,21 @@ function sortear(bonusRaro: number): Criatura {
 
 /* ============================== COMPONENTES ============================== */
 
-function CartaoCriatura({ c, count }: { c: Criatura; count?: number }) {
+function CartaoCriatura({
+  c,
+  count,
+  estagio = 0,
+  onEvoluir,
+}: {
+  c: Criatura;
+  count?: number;
+  estagio?: number;
+  onEvoluir?: () => void;
+}) {
   const meta = RARIDADE_META[c.raridade];
+  const forma = formaDe(c, estagio);
+  const podeEvoluir =
+    onEvoluir != null && (count ?? 0) >= 3 && (EVOLUCOES[c.id]?.length ?? 0) > estagio;
   return (
     <motion.div
       layout
@@ -154,15 +218,23 @@ function CartaoCriatura({ c, count }: { c: Criatura; count?: number }) {
           transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
           className="text-4xl drop-shadow-md"
         >
-          {c.emoji}
+          {forma.emoji}
         </motion.span>
-        <span className="text-sm font-bold text-white drop-shadow">{c.nome}</span>
+        <span className="text-sm font-bold text-white drop-shadow">{forma.nome}</span>
         <span className={`text-[10px] font-semibold uppercase tracking-wide ${meta.cor}`}>{meta.label}</span>
-        <span className="text-[10px] text-white/85">⚡ Poder {c.poder}</span>
+        <span className="text-[10px] text-white/85">⚡ Poder {forma.poder}</span>
         {count != null && count > 1 && (
           <span className="absolute right-1 top-1 rounded-full bg-black/40 px-1.5 py-0.5 text-[10px] font-bold text-white">
             x{count}
           </span>
+        )}
+        {podeEvoluir && onEvoluir && (
+          <button
+            onClick={onEvoluir}
+            className="mt-1 w-full rounded-lg bg-white/30 py-1 text-[10px] font-extrabold text-white shadow active:scale-95"
+          >
+            ✨ Evoluir (usa 2)
+          </button>
         )}
       </div>
     </motion.div>
@@ -231,10 +303,11 @@ export default function Poketina() {
   const poderBase = useMemo(() => {
     const base = Object.entries(estado.colecao).reduce((s, [id, n]) => {
       const c = CRIATURAS.find((x) => x.id === id);
-      return s + (c ? c.poder * n : 0);
+      if (!c) return s;
+      return s + formaDe(c, estado.estagios[id] ?? 0).poder * n;
     }, 0);
     return (estado.construidos["santuario"] ?? 0) > 0 ? base * 2 : base;
-  }, [estado.colecao, estado.construidos]);
+  }, [estado.colecao, estado.construidos, estado.estagios]);
   const descobertas = CRIATURAS.filter((c) => estado.colecao[c.id]).length;
   const sequestradaInfo = estado.sequestrada
     ? CRIATURAS.find((c) => c.id === estado.sequestrada) ?? null
@@ -331,6 +404,22 @@ export default function Poketina() {
   };
 
   const fugir = () => { setEncontro(null); setVilao(null); mostrarMsg("Você fugiu da batalha. 🏃"); };
+
+  const evoluir = (id: string) => {
+    const c = CRIATURAS.find((x) => x.id === id);
+    const formas = EVOLUCOES[id];
+    if (!c || !formas) return;
+    const estagio = estado.estagios[id] ?? 0;
+    if (estagio >= formas.length) return;
+    if ((estado.colecao[id] ?? 0) < 3) return;
+    const nomeAntigo = formaDe(c, estagio).nome;
+    setEstado((e) => ({
+      ...e,
+      colecao: { ...e.colecao, [id]: (e.colecao[id] ?? 0) - 2 },
+      estagios: { ...e.estagios, [id]: estagio + 1 },
+    }));
+    mostrarMsg(`✨ ${nomeAntigo} evoluiu para ${formas[estagio].nome}!`);
+  };
 
   const acaoPrincipalRef = useRef<() => void>(() => {});
   acaoPrincipalRef.current = () => {
@@ -563,7 +652,13 @@ export default function Poketina() {
             <div className="grid grid-cols-2 gap-3">
               {CRIATURAS.map((c) =>
                 estado.colecao[c.id] ? (
-                  <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
+                  <CartaoCriatura
+                  key={c.id}
+                  c={c}
+                  count={estado.colecao[c.id]}
+                  estagio={estado.estagios[c.id] ?? 0}
+                  onEvoluir={() => evoluir(c.id)}
+                />
                 ) : (
                   <CartaoFantasma key={c.id} sequestrado={c.id === estado.sequestrada} />
                 ),
@@ -660,15 +755,16 @@ export default function Poketina() {
                 {CRIATURAS.map((c) => {
                   const qtd = estado.colecao[c.id] ?? 0;
                   const sequestrada = estado.sequestrada === c.id;
+                  const forma = formaDe(c, estado.estagios[c.id] ?? 0);
                   return (
                     <div
                       key={c.id}
-                      title={qtd > 0 ? `${c.nome}${qtd > 1 ? ` x${qtd}` : ""}` : "???"}
+                      title={qtd > 0 ? `${forma.nome}${qtd > 1 ? ` x${qtd}` : ""}` : "???"}
                       className={`flex h-14 items-center justify-center rounded-xl text-2xl ${
                         qtd > 0 ? `bg-gradient-to-br ${c.cor} shadow` : sequestrada ? "bg-rose-900/40" : "bg-white/5"
                       }`}
                     >
-                      {sequestrada ? "😈" : qtd > 0 ? c.emoji : <span className="text-white/20">?</span>}
+                      {sequestrada ? "😈" : qtd > 0 ? forma.emoji : <span className="text-white/20">?</span>}
                     </div>
                   );
                 })}
