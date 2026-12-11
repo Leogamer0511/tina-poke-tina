@@ -17,6 +17,20 @@ lance orbes, complete a coleção e construa a sua base!
 
 O progresso é salvo automaticamente no navegador.
 
+## 😈 Cuidado com os vilões!
+
+A cada 10 explorações, um vilão ataca a base. Só um exército de guardiões
+forte (poder da base) consegue vencê-los:
+
+| Vilão | Poder | Recompensa |
+|---|---|---|
+| 🐀 Ratinho Ladrão | 12 | 40 💎 |
+| 🧙‍♀️ Bruxa do Cipoal | 35 | 80 💎 |
+| 😈 Rei das Sombras | 70 | 150 💎 |
+
+Se você perder a batalha, o vilão rouba 25% dos seus cristais!
+O Rei das Sombras volta a atacar mesmo depois de derrotado...
+
 ## Como rodar
 
 ```bash
