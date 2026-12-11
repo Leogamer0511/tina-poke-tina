@@ -7,7 +7,7 @@ lance orbes, complete a coleção e construa a sua base!
 
 - 🧭 **Explorar** gasta 1 orbe e pode revelar uma criatura
 - 🔮 **Lançar orbe** tenta capturar a criatura encontrada
-- 📖 **Coleção** mostra todas as criaturas descobertas
+- 📒 **Tinadex** mostra todas as criaturas descobertas
 - 🏰 **Base** permite construir prédios com cristais:
   - ⛺ Abrigo: +1 orbe por exploração
   - 💎 Fonte de Cristais: +1 cristal por segundo
@@ -32,7 +32,7 @@ forte (poder da base) consegue vencê-los:
 Se você perder a batalha, o vilão rouba 25% dos seus cristais — e, se você
 já tiver guardiões, ainda **sequestra uma criatura** da sua coleção! Na
 próxima invasão ele volta para a revanche: vença para resgatar seu guardião
-(a criatura aparece marcada como "😈 Sequestrado!" na aba Coleção).
+(a criatura aparece marcada como "😈 Sequestrado!" na aba Tinadex).
 O Rei das Sombras volta a atacar mesmo depois de derrotado...
 
 ## Como rodar
@@ -49,7 +49,7 @@ Depois abra o endereço que aparecer no terminal (geralmente `http://localhost:5
 ### Navegador
 
 O mesmo endereço funciona no PC: em telas grandes o jogo mostra os três
-painéis lado a lado (Mundo | Coleção | Base) e você pode usar a **barra de
+painéis lado a lado (Mundo | Tinadex | Base) e você pode usar a **barra de
 espaço** para explorar, lançar orbes e batalhar.
 
 ### Programa para Windows (.exe)

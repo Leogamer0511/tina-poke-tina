@@ -360,7 +360,7 @@ export default function Poketina() {
   };
 
   const trofeus = [
-    { rotulo: "🏆 Descobertas", valor: `${descobertas}/${CRIATURAS.length}` },
+    { rotulo: "📒 Tinadex", valor: `${descobertas}/${CRIATURAS.length}` },
     { rotulo: "⚡ Poder da Base", valor: String(poderBase) },
     { rotulo: "🧭 Explorações", valor: String(estado.exploracoes) },
     { rotulo: "😈 Vilões", valor: String(estado.viloisDerrotados) },
@@ -551,7 +551,7 @@ export default function Poketina() {
             </p>
           </div>
 
-          {/* ================= PAINEL COLEÇÃO ================= */}
+          {/* ================= PAINEL TINADEX ================= */}
           <div className={`grid grid-cols-2 gap-3 ${aba === "colecao" ? "" : "hidden lg:grid"}`}>
             {CRIATURAS.map((c) =>
               estado.colecao[c.id] ? (
@@ -601,7 +601,7 @@ export default function Poketina() {
         <div className="mx-auto grid max-w-md grid-cols-3">
           {([
             { id: "mundo", rotulo: "Mundo", icone: "🧭" },
-            { id: "colecao", rotulo: "Coleção", icone: "📖" },
+            { id: "colecao", rotulo: "Tinadex", icone: "📒" },
             { id: "base", rotulo: "Base", icone: "🏰" },
           ] as const).map((t) => (
             <button
