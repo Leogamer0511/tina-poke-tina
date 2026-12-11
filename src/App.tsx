@@ -10,7 +10,7 @@ type Criatura = {
   id: string;
   nome: string;
   emoji: string;
-  elemento: "fogo" | "agua" | "planta" | "raio" | "sombra";
+  elemento: "fogo" | "agua" | "planta" | "raio" | "sombra" | "luz";
   raridade: Raridade;
   cor: string;
   peso: number; // chance de aparecer
@@ -37,6 +37,12 @@ const CRIATURAS: Criatura[] = [
   { id: "dragodourado", nome: "Dragodourado", emoji: "🐲", elemento: "raio", raridade: "epico", cor: "from-amber-400 to-yellow-600", peso: 2, captura: 0.25, poder: 18 },
   { id: "fenixreal", nome: "Fênix Real", emoji: "🔥", elemento: "fogo", raridade: "lendario", cor: "from-orange-300 via-red-500 to-amber-300", peso: 0.8, captura: 0.12, poder: 30 },
   { id: "leviata", nome: "Leviatãzinho", emoji: "🐙", elemento: "agua", raridade: "lendario", cor: "from-indigo-400 via-blue-600 to-cyan-300", peso: 0.6, captura: 0.1, poder: 32 },
+  { id: "esquilinho", nome: "Esquilinho", emoji: "🐿️", elemento: "raio", raridade: "comum", cor: "from-amber-300 to-orange-500", peso: 18, captura: 0.75, poder: 3 },
+  { id: "cogumelin", nome: "Cogumelin", emoji: "🍄", elemento: "planta", raridade: "comum", cor: "from-red-400 to-amber-600", peso: 18, captura: 0.75, poder: 4 },
+  { id: "corujato", nome: "Corujato", emoji: "🦉", elemento: "sombra", raridade: "raro", cor: "from-slate-500 to-violet-800", peso: 5, captura: 0.45, poder: 9 },
+  { id: "borboelina", nome: "Borboelina", emoji: "🦋", elemento: "planta", raridade: "raro", cor: "from-sky-300 to-fuchsia-400", peso: 5, captura: 0.45, poder: 8 },
+  { id: "rexinho", nome: "Rexinho", emoji: "🦖", elemento: "fogo", raridade: "epico", cor: "from-lime-500 to-emerald-800", peso: 1.8, captura: 0.22, poder: 20 },
+  { id: "unicornia", nome: "Unicornia", emoji: "🦄", elemento: "luz", raridade: "lendario", cor: "from-pink-300 via-fuchsia-400 to-sky-300", peso: 0.5, captura: 0.08, poder: 40 },
 ];
 
 type Predio = {
@@ -351,9 +357,16 @@ export default function Poketina() {
 
         {/* Cabeçalho */}
         <header className="flex items-center justify-between">
-          <h1 className="bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
-            🐾 Pokétina
-          </h1>
+          <div className="flex items-center gap-2">
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="Logo do Pokétina"
+              className="h-11 w-11 rounded-xl object-cover ring-2 ring-fuchsia-400/60 shadow-lg"
+            />
+            <h1 className="bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
+              🐾 Pokétina
+            </h1>
+          </div>
           <button
             onClick={alternarMusica}
             aria-label={musicaLigada ? "Desligar música" : "Ligar música"}
