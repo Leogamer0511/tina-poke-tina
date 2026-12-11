@@ -51,6 +51,7 @@ const PREDIOS: Predio[] = [
   { id: "abrigo", nome: "Abrigo", emoji: "⛺", custo: 25, desc: "+1 orbe de captura a cada exploração", max: 3 },
   { id: "fonte", nome: "Fonte de Cristais", emoji: "💎", custo: 40, desc: "+1 cristal por segundo", max: 5 },
   { id: "arena", nome: "Arena", emoji: "🏟️", custo: 60, desc: "+8% de chance de captura", max: 3 },
+  { id: "escudo", nome: "Escudo da Base", emoji: "🛡️", custo: 45, desc: "Cada escudo bloqueia metade do roubo de cristais", max: 2 },
   { id: "torre", nome: "Torre de Vigia", emoji: "🗼", custo: 90, desc: "+15% de chance de raros", max: 2 },
   { id: "santuario", nome: "Santuário", emoji: "⛩️", custo: 150, desc: "Dobra o poder da sua base", max: 1 },
 ];
@@ -77,6 +78,7 @@ type Estado = {
   construidos: Record<string, number>;
   exploracoes: number;
   viloisDerrotados: number;
+  sequestrada: string | null;
 };
 
 const ESTADO_INICIAL: Estado = {
@@ -86,6 +88,7 @@ const ESTADO_INICIAL: Estado = {
   construidos: {},
   exploracoes: 0,
   viloisDerrotados: 0,
+  sequestrada: null,
 };
 
 /* ============================== HELPERS ============================== */
@@ -144,11 +147,11 @@ function CartaoCriatura({ c, count }: { c: Criatura; count?: number }) {
   );
 }
 
-function CartaoFantasma() {
+function CartaoFantasma({ sequestrado }: { sequestrado?: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-white/15 p-3 text-white/25">
-      <span className="text-3xl">❓</span>
-      <span className="text-xs font-semibold">???</span>
+    <div className={`flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-3 ${sequestrado ? "border-rose-400/60 text-rose-300" : "border-white/15 text-white/25"}`}>
+      <span className="text-3xl">{sequestrado ? "😈" : "❓"}</span>
+      <span className="text-xs font-semibold">{sequestrado ? "Sequestrado!" : "???"}</span>
     </div>
   );
 }
@@ -202,6 +205,9 @@ export default function Poketina() {
     return (estado.construidos["santuario"] ?? 0) > 0 ? base * 2 : base;
   }, [estado.colecao, estado.construidos]);
   const descobertas = CRIATURAS.filter((c) => estado.colecao[c.id]).length;
+  const sequestradaInfo = estado.sequestrada
+    ? CRIATURAS.find((c) => c.id === estado.sequestrada) ?? null
+    : null;
 
   const proximoAtaque = 10 - (estado.exploracoes % 10);
 
@@ -245,14 +251,48 @@ export default function Poketina() {
       const meuPoder = Math.max(1, Math.round(poderBase * (0.85 + Math.random() * 0.3)));
       if (meuPoder >= vilao.poder) {
         const ultimo = vilao.id === VILOES[VILOES.length - 1].id;
-        setEstado((e) => ({ ...e, cristais: e.cristais + vilao.recompensa, viloisDerrotados: e.viloisDerrotados + 1 }));
-        mostrarMsg(ultimo
-          ? `⚔️ ${vilao.nome} derrotado! A floresta está em paz... por enquanto! +${vilao.recompensa} 💎`
-          : `⚔️ Você derrotou ${vilao.nome}! +${vilao.recompensa} 💎`);
+        const resgatada = sequestradaInfo;
+        const base = ultimo
+          ? `⚔️ ${vilao.nome} derrotado! A floresta está em paz... por enquanto!`
+          : `⚔️ Você derrotou ${vilao.nome}!`;
+        setEstado((e) => ({
+          ...e,
+          cristais: e.cristais + vilao.recompensa,
+          viloisDerrotados: e.viloisDerrotados + 1,
+          colecao: resgatada ? { ...e.colecao, [resgatada.id]: (e.colecao[resgatada.id] ?? 0) + 1 } : e.colecao,
+          sequestrada: null,
+        }));
+        mostrarMsg(resgatada
+          ? `${base} ${resgatada.emoji} ${resgatada.nome} foi resgatado! +${vilao.recompensa} 💎`
+          : `${base} +${vilao.recompensa} 💎`);
       } else {
-        const roubo = Math.floor(estado.cristais * 0.25);
-        setEstado((e) => ({ ...e, cristais: e.cristais - roubo }));
-        mostrarMsg(`${vilao.emoji} ${vilao.nome} roubou ${roubo} 💎! Recrute mais guardiões!`);
+        const fator = 1 - 0.5 * (estado.construidos["escudo"] ?? 0);
+        const roubo = Math.floor(estado.cristais * 0.25 * fator);
+        let roubada: Criatura | null = null;
+        if (!estado.sequestrada) {
+          const ids = Object.keys(estado.colecao).filter((id) => (estado.colecao[id] ?? 0) > 0);
+          if (ids.length > 0) {
+            const sorteado = ids[Math.floor(Math.random() * ids.length)];
+            roubada = CRIATURAS.find((c) => c.id === sorteado) ?? null;
+          }
+        }
+        setEstado((e) => {
+          const colecao = { ...e.colecao };
+          if (roubada) {
+            const resto = (colecao[roubada.id] ?? 0) - 1;
+            if (resto <= 0) delete colecao[roubada.id];
+            else colecao[roubada.id] = resto;
+            return { ...e, cristais: e.cristais - roubo, colecao, sequestrada: roubada.id };
+          }
+          return { ...e, cristais: e.cristais - roubo };
+        });
+        mostrarMsg(
+          roubada
+            ? `😈 ${vilao.nome} roubou ${roubo} 💎 e sequestrou ${roubada.emoji} ${roubada.nome}! Vença a revanche para resgatar!`
+            : roubo > 0
+              ? `${vilao.emoji} ${vilao.nome} roubou ${roubo} 💎! Recrute mais guardiões!`
+              : `🛡️ O Escudo da Base bloqueou o roubo! ${vilao.nome} fugiu de mãos vazias!`,
+        );
       }
       setVilao(null);
       setAnimOrbe(false);
@@ -375,7 +415,7 @@ export default function Poketina() {
               ) : vilao ? (
                 <div className="relative flex flex-col items-center gap-3">
                   <p className="text-xs font-bold uppercase tracking-widest text-rose-300">
-                    ⚠️ {vilao.nome} atacou sua base!
+                    {sequestradaInfo ? `⚠️ ${vilao.nome} voltou para a revanche!` : `⚠️ ${vilao.nome} atacou sua base!`}
                   </p>
                   <motion.div
                     animate={{ x: [0, -4, 4, 0] }}
@@ -385,6 +425,11 @@ export default function Poketina() {
                     {vilao.emoji}
                   </motion.div>
                   <p className="text-sm italic text-white/70">“{vilao.citacao}”</p>
+                  {sequestradaInfo && (
+                    <p className="rounded-lg bg-white/10 px-3 py-1 text-xs font-bold text-amber-300">
+                      🎁 {sequestradaInfo.emoji} {sequestradaInfo.nome} está sequestrado! Vença para resgatar!
+                    </p>
+                  )}
                   <p className="text-xs text-white/60">
                     Poder do vilão: <span className="font-bold text-rose-300">⚡ {vilao.poder}</span> · Seu poder:{" "}
                     <span className="font-bold text-amber-300">⚡ {poderBase}</span>
@@ -432,7 +477,7 @@ export default function Poketina() {
               🧭 Explorar (1 🔮)
             </button>
             <p className="text-center text-xs text-white/40">
-              Abrigos: +{orbesPorAbrigo} orbe por exploração · Arena: +{Math.round(bonusCaptura * 100)}% captura · Torre: +{Math.round(bonusRaro * 100)}% raros
+              Abrigos: +{orbesPorAbrigo} orbe por exploração · Arena: +{Math.round(bonusCaptura * 100)}% captura · Torre: +{Math.round(bonusRaro * 100)}% raros · Escudo: -{50 * (estado.construidos["escudo"] ?? 0)}% roubo
               <br />
               {vilao
                 ? "⚠️ Um vilão está atacando! Batalhe ou fuja!"
@@ -448,7 +493,7 @@ export default function Poketina() {
               estado.colecao[c.id] ? (
                 <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
               ) : (
-                <CartaoFantasma key={c.id} />
+                <CartaoFantasma key={c.id} sequestrado={c.id === estado.sequestrada} />
               ),
             )}
           </div>
