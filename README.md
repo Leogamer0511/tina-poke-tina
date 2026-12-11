@@ -44,9 +44,17 @@ npm run dev
 
 Depois abra o endereço que aparecer no terminal (geralmente `http://localhost:5173`).
 
+## 🎵 Música
+
+O jogo tem uma musiquinha chiptune que toca em loop. Toque no botão 🔊 no
+canto superior para ligar (os navegadores só permitem som depois de um
+toque na tela). Ela é gerada direto pelo navegador com Web Audio API —
+sem arquivos de áudio.
+
 ## Tecnologias
 
 - React + TypeScript
 - Vite
 - Tailwind CSS v4
 - Framer Motion
+- Web Audio API (música chiptune)
