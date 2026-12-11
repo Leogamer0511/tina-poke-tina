@@ -55,12 +55,28 @@ const PREDIOS: Predio[] = [
   { id: "santuario", nome: "Santuário", emoji: "⛩️", custo: 150, desc: "Dobra o poder da sua base", max: 1 },
 ];
 
+type Vilao = {
+  id: string;
+  nome: string;
+  emoji: string;
+  poder: number;
+  recompensa: number;
+  citacao: string;
+};
+
+const VILOES: Vilao[] = [
+  { id: "ratinho", nome: "Ratinho Ladrão", emoji: "🐀", poder: 12, recompensa: 40, citacao: "Hehe! Vim roubar os cristais da sua base!" },
+  { id: "bruxa", nome: "Bruxa do Cipoal", emoji: "🧙‍♀️", poder: 35, recompensa: 80, citacao: "Ninguém captura criaturinhas no MEU bosque!" },
+  { id: "rei", nome: "Rei das Sombras", emoji: "😈", poder: 70, recompensa: 150, citacao: "Sua base e seus guardiões serão meus!" },
+];
+
 type Estado = {
   cristais: number;
   orbes: number;
   colecao: Record<string, number>;
   construidos: Record<string, number>;
   exploracoes: number;
+  viloisDerrotados: number;
 };
 
 const ESTADO_INICIAL: Estado = {
@@ -69,6 +85,7 @@ const ESTADO_INICIAL: Estado = {
   colecao: {},
   construidos: {},
   exploracoes: 0,
+  viloisDerrotados: 0,
 };
 
 /* ============================== HELPERS ============================== */
@@ -145,6 +162,7 @@ export default function Poketina() {
   const [animOrbe, setAnimOrbe] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [capturado, setCapturado] = useState<Criatura | null>(null);
+  const [vilao, setVilao] = useState<Vilao | null>(null);
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const orbeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -185,12 +203,20 @@ export default function Poketina() {
   }, [estado.colecao, estado.construidos]);
   const descobertas = CRIATURAS.filter((c) => estado.colecao[c.id]).length;
 
+  const proximoAtaque = 10 - (estado.exploracoes % 10);
+
   const explorar = () => {
-    if (encontro) return;
+    if (encontro || vilao) return;
     if (estado.orbes < 1) { mostrarMsg("Sem orbes! Construa Abrigos para ganhar mais. ⛺"); return; }
     setEstado((e) => ({ ...e, orbes: e.orbes - 1 + (e.construidos["abrigo"] ?? 0), exploracoes: e.exploracoes + 1 }));
-    setEncontro(sortear(bonusRaro));
     setAnimOrbe(false);
+    if ((estado.exploracoes + 1) % 10 === 0) {
+      setEncontro(null);
+      setVilao(VILOES[Math.min(estado.viloisDerrotados, VILOES.length - 1)]);
+      return;
+    }
+    setVilao(null);
+    setEncontro(sortear(bonusRaro));
   };
 
   const lancarOrbe = () => {
@@ -212,7 +238,28 @@ export default function Poketina() {
     }, 1400);
   };
 
-  const fugir = () => { setEncontro(null); mostrarMsg("Você fugiu da batalha. 🏃"); };
+  const batalhar = () => {
+    if (!vilao || animOrbe) return;
+    setAnimOrbe(true);
+    orbeTimer.current = setTimeout(() => {
+      const meuPoder = Math.max(1, Math.round(poderBase * (0.85 + Math.random() * 0.3)));
+      if (meuPoder >= vilao.poder) {
+        const ultimo = vilao.id === VILOES[VILOES.length - 1].id;
+        setEstado((e) => ({ ...e, cristais: e.cristais + vilao.recompensa, viloisDerrotados: e.viloisDerrotados + 1 }));
+        mostrarMsg(ultimo
+          ? `⚔️ ${vilao.nome} derrotado! A floresta está em paz... por enquanto! +${vilao.recompensa} 💎`
+          : `⚔️ Você derrotou ${vilao.nome}! +${vilao.recompensa} 💎`);
+      } else {
+        const roubo = Math.floor(estado.cristais * 0.25);
+        setEstado((e) => ({ ...e, cristais: e.cristais - roubo }));
+        mostrarMsg(`${vilao.emoji} ${vilao.nome} roubou ${roubo} 💎! Recrute mais guardiões!`);
+      }
+      setVilao(null);
+      setAnimOrbe(false);
+    }, 1200);
+  };
+
+  const fugir = () => { setEncontro(null); setVilao(null); mostrarMsg("Você fugiu da batalha. 🏃"); };
 
   const construir = (p: Predio) => {
     const atual = estado.construidos[p.id] ?? 0;
@@ -226,6 +273,7 @@ export default function Poketina() {
     { rotulo: "🏆 Descobertas", valor: `${descobertas}/${CRIATURAS.length}` },
     { rotulo: "⚡ Poder da Base", valor: String(poderBase) },
     { rotulo: "🧭 Explorações", valor: String(estado.exploracoes) },
+    { rotulo: "😈 Vilões", valor: String(estado.viloisDerrotados) },
   ];
 
   return (
@@ -252,7 +300,7 @@ export default function Poketina() {
         </div>
 
         {/* Troféus */}
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-4 gap-2 text-center">
           {trofeus.map((t) => (
             <div key={t.rotulo} className="rounded-xl bg-white/5 px-2 py-2">
               <div className="text-sm font-bold">{t.valor}</div>
@@ -281,12 +329,12 @@ export default function Poketina() {
             <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-emerald-900/60 to-slate-950/80 p-6 text-center">
               <div className="absolute -left-6 top-6 h-20 w-20 rounded-full bg-emerald-500/20 blur-2xl" />
               <div className="absolute -right-6 bottom-6 h-24 w-24 rounded-full bg-fuchsia-500/20 blur-2xl" />
-              {!encontro ? (
+              {!encontro && !vilao ? (
                 <div className="relative flex flex-col items-center gap-3">
                   <motion.span animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="text-5xl">🌿</motion.span>
                   <p className="text-sm text-white/70">A floresta está cheia de criaturinhas escondidas...</p>
                 </div>
-              ) : (
+              ) : encontro ? (
                 <div className="relative flex flex-col items-center gap-3">
                   <p className="text-xs font-bold uppercase tracking-widest text-white/60">
                     Um {RARIDADE_META[encontro.raridade].label.toLowerCase()} apareceu!
@@ -324,18 +372,71 @@ export default function Poketina() {
                     </button>
                   </div>
                 </div>
-              )}
+              ) : vilao ? (
+                <div className="relative flex flex-col items-center gap-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-rose-300">
+                    ⚠️ {vilao.nome} atacou sua base!
+                  </p>
+                  <motion.div
+                    animate={{ x: [0, -4, 4, 0] }}
+                    transition={{ repeat: Infinity, duration: 1.6 }}
+                    className="flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-rose-700 to-slate-900 text-6xl shadow-lg ring-2 ring-rose-400/70"
+                  >
+                    {vilao.emoji}
+                  </motion.div>
+                  <p className="text-sm italic text-white/70">“{vilao.citacao}”</p>
+                  <p className="text-xs text-white/60">
+                    Poder do vilão: <span className="font-bold text-rose-300">⚡ {vilao.poder}</span> · Seu poder:{" "}
+                    <span className="font-bold text-amber-300">⚡ {poderBase}</span>
+                  </p>
+                  <div className="relative h-8 w-full">
+                    <AnimatePresence>
+                      {animOrbe && (
+                        <motion.div
+                          initial={{ scale: 0, rotate: 0 }}
+                          animate={{ scale: [0.6, 1.4, 1.1], rotate: [0, 180, 360] }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 1.1, ease: "easeInOut" }}
+                          className="text-3xl"
+                        >
+                          ⚔️
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="flex w-full gap-2">
+                    <button
+                      onClick={batalhar}
+                      disabled={animOrbe}
+                      className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 py-3 text-sm font-extrabold text-white shadow-lg active:scale-95 disabled:opacity-50"
+                    >
+                      ⚔️ Batalhar
+                    </button>
+                    <button
+                      onClick={fugir}
+                      disabled={animOrbe}
+                      className="rounded-xl bg-white/10 px-4 py-3 text-sm font-bold active:scale-95 disabled:opacity-50"
+                    >
+                      Fugir
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <button
               onClick={explorar}
-              disabled={!!encontro}
+              disabled={!!encontro || !!vilao}
               className="rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 py-4 text-lg font-extrabold text-slate-950 shadow-xl shadow-emerald-500/25 active:scale-95 disabled:opacity-40"
             >
               🧭 Explorar (1 🔮)
             </button>
             <p className="text-center text-xs text-white/40">
               Abrigos: +{orbesPorAbrigo} orbe por exploração · Arena: +{Math.round(bonusCaptura * 100)}% captura · Torre: +{Math.round(bonusRaro * 100)}% raros
+              <br />
+              {vilao
+                ? "⚠️ Um vilão está atacando! Batalhe ou fuja!"
+                : `😈 Vilões atacam a cada 10 explorações · Próximo ataque em ${proximoAtaque}`}
             </p>
           </div>
         )}
@@ -359,7 +460,7 @@ export default function Poketina() {
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
               <div className="text-3xl">🏰</div>
               <div className="mt-1 text-sm font-bold">Sua base · Poder {poderBase}</div>
-              <div className="text-xs text-white/50">{descobertas} guardiões recrutados</div>
+              <div className="text-xs text-white/50">{descobertas} guardiões recrutados · {estado.viloisDerrotados} vilões derrotados</div>
             </div>
             {PREDIOS.map((p) => {
               const nivel = estado.construidos[p.id] ?? 0;
