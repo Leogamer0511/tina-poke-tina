@@ -187,6 +187,7 @@ export default function Poketina() {
   const [animOrbe, setAnimOrbe] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [capturado, setCapturado] = useState<Criatura | null>(null);
+  const [dexCompleta, setDexCompleta] = useState(false);
   const [vilao, setVilao] = useState<Vilao | null>(null);
   const [musicaLigada, setMusicaLigada] = useState(false);
   const musicaRef = useRef<ReturnType<typeof criarMusica> | null>(null);
@@ -552,14 +553,22 @@ export default function Poketina() {
           </div>
 
           {/* ================= PAINEL TINADEX ================= */}
-          <div className={`grid grid-cols-2 gap-3 ${aba === "colecao" ? "" : "hidden lg:grid"}`}>
-            {CRIATURAS.map((c) =>
-              estado.colecao[c.id] ? (
-                <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
-              ) : (
-                <CartaoFantasma key={c.id} sequestrado={c.id === estado.sequestrada} />
-              ),
-            )}
+          <div className={`flex flex-col gap-3 ${aba === "colecao" ? "" : "hidden lg:flex"}`}>
+            <button
+              onClick={() => setDexCompleta(true)}
+              className="rounded-xl bg-white/10 py-2.5 text-sm font-bold text-white shadow active:scale-95"
+            >
+              🗂️ Ver Tinadex inteira
+            </button>
+            <div className="grid grid-cols-2 gap-3">
+              {CRIATURAS.map((c) =>
+                estado.colecao[c.id] ? (
+                  <CartaoCriatura key={c.id} c={c} count={estado.colecao[c.id]} />
+                ) : (
+                  <CartaoFantasma key={c.id} sequestrado={c.id === estado.sequestrada} />
+                ),
+              )}
+            </div>
           </div>
 
           {/* ================= PAINEL BASE ================= */}
@@ -617,6 +626,57 @@ export default function Poketina() {
           ))}
         </div>
       </nav>
+
+      {/* ================= MODAL TINADEX COMPLETA ================= */}
+      <AnimatePresence>
+        {dexCompleta && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4"
+            onClick={() => setDexCompleta(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 p-4 ring-2 ring-fuchsia-400/50"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-sm font-extrabold text-amber-300">
+                  📒 Tinadex · {descobertas}/{CRIATURAS.length}
+                </span>
+                <button
+                  onClick={() => setDexCompleta(false)}
+                  className="rounded-lg bg-white/10 px-3 py-1 text-xs font-bold text-white active:scale-95"
+                >
+                  Fechar
+                </button>
+              </div>
+              <div className="grid max-h-[70vh] grid-cols-5 gap-2 overflow-y-auto">
+                {CRIATURAS.map((c) => {
+                  const qtd = estado.colecao[c.id] ?? 0;
+                  const sequestrada = estado.sequestrada === c.id;
+                  return (
+                    <div
+                      key={c.id}
+                      title={qtd > 0 ? `${c.nome}${qtd > 1 ? ` x${qtd}` : ""}` : "???"}
+                      className={`flex h-14 items-center justify-center rounded-xl text-2xl ${
+                        qtd > 0 ? `bg-gradient-to-br ${c.cor} shadow` : sequestrada ? "bg-rose-900/40" : "bg-white/5"
+                      }`}
+                    >
+                      {sequestrada ? "😈" : qtd > 0 ? c.emoji : <span className="text-white/20">?</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ================= MODAL CAPTURADO ================= */}
       <AnimatePresence>
