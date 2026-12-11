@@ -44,6 +44,25 @@ npm run dev
 
 Depois abra o endereço que aparecer no terminal (geralmente `http://localhost:5173`).
 
+## 💻 No computador
+
+### Navegador
+
+O mesmo endereço funciona no PC: em telas grandes o jogo mostra os três
+painéis lado a lado (Mundo | Coleção | Base) e você pode usar a **barra de
+espaço** para explorar, lançar orbes e batalhar.
+
+### Programa para Windows (.exe)
+
+Também dá para baixar um programa com janela própria:
+
+1. Abra a aba **Actions** do repositório
+2. Clique no workflow **Build Windows** mais recente
+3. Baixe o artefato **Poketina-Windows** (arquivo `Poketina-x.x.x.exe`)
+4. Dê dois cliques no arquivo — não precisa instalar nada
+
+Para gerar o `.exe` localmente: `npm run build:exe`.
+
 ## 🎵 Música
 
 O jogo tem uma musiquinha chiptune que toca em loop. Toque no botão 🔊 no
@@ -58,3 +77,4 @@ sem arquivos de áudio.
 - Tailwind CSS v4
 - Framer Motion
 - Web Audio API (música chiptune)
+- Electron (versão para Windows)
