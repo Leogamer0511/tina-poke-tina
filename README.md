@@ -44,6 +44,24 @@ npm run dev
 
 Depois abra o endereço que aparecer no terminal (geralmente `http://localhost:5173`).
 
+## ☀️ Orbes diários
+
+A cada novo dia, os orbes **resetam para 10** — volte todo dia pra explorar!
+Se o jogo ficar aberto virando a meia-noite, ele recarrega sozinho.
+
+## ✨ Evoluções
+
+Cada pokétina tem até **2 evoluções**! Capture **3 iguais** e o botão
+**"✨ Evoluir (usa 2)"** aparece no cartão dela na Tinadex:
+
+- 1ª evolução: o poder multiplica **×2,5**
+- 2ª evolução: o poder multiplica **×6**
+
+Exemplo: Flamiguito (3) → Flamigato (8) → Flamitano (18)
+
+O poder das evoluções conta para o **Poder da Base** — a melhor forma de
+enfrentar vilões cada vez mais fortes!
+
 ## 💻 No computador
 
 ### Navegador

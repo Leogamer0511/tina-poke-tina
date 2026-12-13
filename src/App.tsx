@@ -141,6 +141,7 @@ type Estado = {
   viloisDerrotados: number;
   sequestrada: string | null;
   estagios: Record<string, number>;
+  ultimoDia: string;
 };
 
 const ESTADO_INICIAL: Estado = {
@@ -152,7 +153,10 @@ const ESTADO_INICIAL: Estado = {
   viloisDerrotados: 0,
   sequestrada: null,
   estagios: {},
+  ultimoDia: "",
 };
+
+const ORBES_DIARIOS = 10;
 
 /* ============================== HELPERS ============================== */
 
@@ -265,6 +269,8 @@ export default function Poketina() {
   const musicaRef = useRef<ReturnType<typeof criarMusica> | null>(null);
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const orbeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const estadoRef = useRef(estado);
+  estadoRef.current = estado;
 
   useEffect(() => {
     try { localStorage.setItem("poketina-v1", JSON.stringify(estado)); } catch {}
@@ -296,6 +302,29 @@ export default function Poketina() {
     if (msgTimer.current) clearTimeout(msgTimer.current);
     msgTimer.current = setTimeout(() => setMsg(null), 2500);
   }, []);
+
+  // Orbes diários: todo novo dia reseta para ORBES_DIARIOS
+  const checarNovoDia = useCallback(() => {
+    const dia = new Date().toDateString();
+    if (estadoRef.current.ultimoDia === dia) return;
+    setEstado((e) =>
+      e.ultimoDia === dia ? e : { ...e, orbes: ORBES_DIARIOS, ultimoDia: dia },
+    );
+    mostrarMsg(`☀️ Novo dia! Seus orbes foram recarregados (${ORBES_DIARIOS} 🔮)!`);
+  }, [mostrarMsg]);
+
+  useEffect(() => {
+    checarNovoDia();
+    const t = setInterval(checarNovoDia, 30000);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") checarNovoDia();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [checarNovoDia]);
 
   const bonusCaptura = (estado.construidos["arena"] ?? 0) * 0.08;
   const bonusRaro = (estado.construidos["torre"] ?? 0) * 0.15;
